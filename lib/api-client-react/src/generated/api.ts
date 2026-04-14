@@ -13,7 +13,15 @@ import type {
   UseQueryResult,
 } from "@tanstack/react-query";
 
-import type { HealthStatus } from "./api.schemas";
+import type {
+  ErrorResponse,
+  FuturesAnalysis,
+  GetFuturesAnalysisParams,
+  GetOrderBookParams,
+  HealthStatus,
+  OrderBook,
+  SymbolsResponse,
+} from "./api.schemas";
 
 import { customFetch } from "../custom-fetch";
 import type { ErrorType } from "../custom-fetch";
@@ -92,6 +100,276 @@ export function useHealthCheck<
   request?: SecondParameter<typeof customFetch>;
 }): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
   const queryOptions = getHealthCheckQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * Fetches the Binance futures order book for a given symbol and returns four price points: short entry, short stop-loss, long entry, and long stop-loss.
+
+ * @summary Get futures trading price points
+ */
+export const getGetFuturesAnalysisUrl = (params?: GetFuturesAnalysisParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/futures/analysis?${stringifiedParams}`
+    : `/api/futures/analysis`;
+};
+
+export const getFuturesAnalysis = async (
+  params?: GetFuturesAnalysisParams,
+  options?: RequestInit,
+): Promise<FuturesAnalysis> => {
+  return customFetch<FuturesAnalysis>(getGetFuturesAnalysisUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetFuturesAnalysisQueryKey = (
+  params?: GetFuturesAnalysisParams,
+) => {
+  return [`/api/futures/analysis`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetFuturesAnalysisQueryOptions = <
+  TData = Awaited<ReturnType<typeof getFuturesAnalysis>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: GetFuturesAnalysisParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getFuturesAnalysis>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey =
+    queryOptions?.queryKey ?? getGetFuturesAnalysisQueryKey(params);
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getFuturesAnalysis>>
+  > = ({ signal }) => getFuturesAnalysis(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getFuturesAnalysis>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetFuturesAnalysisQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getFuturesAnalysis>>
+>;
+export type GetFuturesAnalysisQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Get futures trading price points
+ */
+
+export function useGetFuturesAnalysis<
+  TData = Awaited<ReturnType<typeof getFuturesAnalysis>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: GetFuturesAnalysisParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getFuturesAnalysis>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetFuturesAnalysisQueryOptions(params, options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * Returns list of popular USDT-margined futures symbols from Binance
+ * @summary Get available futures trading symbols
+ */
+export const getGetFuturesSymbolsUrl = () => {
+  return `/api/futures/symbols`;
+};
+
+export const getFuturesSymbols = async (
+  options?: RequestInit,
+): Promise<SymbolsResponse> => {
+  return customFetch<SymbolsResponse>(getGetFuturesSymbolsUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetFuturesSymbolsQueryKey = () => {
+  return [`/api/futures/symbols`] as const;
+};
+
+export const getGetFuturesSymbolsQueryOptions = <
+  TData = Awaited<ReturnType<typeof getFuturesSymbols>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getFuturesSymbols>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetFuturesSymbolsQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getFuturesSymbols>>
+  > = ({ signal }) => getFuturesSymbols({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getFuturesSymbols>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetFuturesSymbolsQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getFuturesSymbols>>
+>;
+export type GetFuturesSymbolsQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Get available futures trading symbols
+ */
+
+export function useGetFuturesSymbols<
+  TData = Awaited<ReturnType<typeof getFuturesSymbols>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getFuturesSymbols>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetFuturesSymbolsQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * Returns the raw order book bids and asks for a given symbol
+ * @summary Get raw order book data
+ */
+export const getGetOrderBookUrl = (params?: GetOrderBookParams) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? "null" : value.toString());
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0
+    ? `/api/futures/orderbook?${stringifiedParams}`
+    : `/api/futures/orderbook`;
+};
+
+export const getOrderBook = async (
+  params?: GetOrderBookParams,
+  options?: RequestInit,
+): Promise<OrderBook> => {
+  return customFetch<OrderBook>(getGetOrderBookUrl(params), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetOrderBookQueryKey = (params?: GetOrderBookParams) => {
+  return [`/api/futures/orderbook`, ...(params ? [params] : [])] as const;
+};
+
+export const getGetOrderBookQueryOptions = <
+  TData = Awaited<ReturnType<typeof getOrderBook>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: GetOrderBookParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getOrderBook>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetOrderBookQueryKey(params);
+
+  const queryFn: QueryFunction<Awaited<ReturnType<typeof getOrderBook>>> = ({
+    signal,
+  }) => getOrderBook(params, { signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getOrderBook>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetOrderBookQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getOrderBook>>
+>;
+export type GetOrderBookQueryError = ErrorType<ErrorResponse>;
+
+/**
+ * @summary Get raw order book data
+ */
+
+export function useGetOrderBook<
+  TData = Awaited<ReturnType<typeof getOrderBook>>,
+  TError = ErrorType<ErrorResponse>,
+>(
+  params?: GetOrderBookParams,
+  options?: {
+    query?: UseQueryOptions<
+      Awaited<ReturnType<typeof getOrderBook>>,
+      TError,
+      TData
+    >;
+    request?: SecondParameter<typeof customFetch>;
+  },
+): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetOrderBookQueryOptions(params, options);
 
   const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
     queryKey: QueryKey;

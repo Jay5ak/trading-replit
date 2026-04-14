@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Crypto Futures Trading Assistant"
+version = "1.0.0"
+id = "artifacts/crypto-futures"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24505
+
+[services.development]
+run = "pnpm --filter @workspace/crypto-futures run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/crypto-futures", "run", "build" ]
+publicDir = "artifacts/crypto-futures/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24505"
+BASE_PATH = "/"

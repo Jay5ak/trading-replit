@@ -6,4 +6,12 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from "./analysisDetails";
+export * from "./errorResponse";
+export * from "./futuresAnalysis";
+export * from "./getFuturesAnalysisParams";
+export * from "./getOrderBookParams";
 export * from "./healthStatus";
+export * from "./orderBook";
+export * from "./orderBookLevel";
+export * from "./symbolsResponse";

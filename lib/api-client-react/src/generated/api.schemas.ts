@@ -8,3 +8,87 @@
 export interface HealthStatus {
   status: string;
 }
+
+export interface AnalysisDetails {
+  /** Total bid volume in the order book */
+  bidVolume: number;
+  /** Total ask volume in the order book */
+  askVolume: number;
+  /** Which side has more volume (buy or sell) */
+  dominantSide: string;
+  /** Percentage distance between short entry and stop-loss */
+  shortRiskPercent: number;
+  /** Percentage distance between long entry and stop-loss */
+  longRiskPercent: number;
+  /** Risk/reward ratio for the short trade */
+  shortRewardRatio: number;
+  /** Risk/reward ratio for the long trade */
+  longRewardRatio: number;
+  /** Largest ask wall price level */
+  topAskWall: number;
+  /** Largest bid wall price level */
+  topBidWall: number;
+  /** Bid-ask spread as a percentage */
+  spreadPercent: number;
+}
+
+export interface FuturesAnalysis {
+  /** Trading pair symbol */
+  symbol: string;
+  /** Current mid price */
+  currentPrice: number;
+  /** Recommended short entry price (resistance level from order book) */
+  shortEntry: number;
+  /** Safe stop-loss above the short entry */
+  shortStopLoss: number;
+  /** Recommended long entry price (support level from order book) */
+  longEntry: number;
+  /** Safe stop-loss below the long entry */
+  longStopLoss: number;
+  analysisDetails: AnalysisDetails;
+  /** ISO timestamp of the analysis */
+  timestamp: string;
+}
+
+export interface OrderBookLevel {
+  price: number;
+  quantity: number;
+  total: number;
+}
+
+export interface OrderBook {
+  symbol: string;
+  bids: OrderBookLevel[];
+  asks: OrderBookLevel[];
+  timestamp: string;
+}
+
+export interface SymbolsResponse {
+  symbols: string[];
+}
+
+export interface ErrorResponse {
+  error: string;
+}
+
+export type GetFuturesAnalysisParams = {
+  /**
+   * Trading pair symbol (e.g. BTCUSDT)
+   */
+  symbol?: string;
+  /**
+   * Order book depth to analyze (number of levels)
+   */
+  depth?: number;
+};
+
+export type GetOrderBookParams = {
+  /**
+   * Trading pair symbol
+   */
+  symbol?: string;
+  /**
+   * Number of order book levels to fetch
+   */
+  depth?: number;
+};
