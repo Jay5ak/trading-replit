@@ -16,7 +16,7 @@ export const HealthCheckResponse = zod.object({
 });
 
 /**
- * Fetches Binance order book data for a given symbol and timeframe and returns four price points.
+ * Fetches order book data for a given symbol and timeframe and returns four price points.
  * @summary Get futures trading price points
  */
 export const getFuturesAnalysisQuerySymbolDefault = `BTCUSDT`;
@@ -62,7 +62,7 @@ export const GetFuturesAnalysisResponse = zod.object({
 });
 
 /**
- * Returns list of active USDT-margined futures symbols from Binance
+ * Returns list of active USDT-margined symbols
  * @summary Get available futures trading symbols
  */
 export const GetFuturesSymbolsResponse = zod.object({
@@ -104,4 +104,42 @@ export const GetOrderBookResponse = zod.object({
     }),
   ),
   timestamp: zod.string(),
+});
+
+/**
+ * Returns historical candlestick (kline) data for a given symbol and timeframe
+ * @summary Get OHLCV candlestick data
+ */
+export const getKlinesQuerySymbolDefault = `BTCUSDT`;
+export const getKlinesQueryTimeframeDefault = `1h`;
+export const getKlinesQueryLimitDefault = 200;
+
+export const GetKlinesQueryParams = zod.object({
+  symbol: zod.coerce
+    .string()
+    .default(getKlinesQuerySymbolDefault)
+    .describe("Trading pair symbol"),
+  timeframe: zod
+    .enum(["5m", "15m", "30m", "1h", "4h", "1d", "1w"])
+    .default(getKlinesQueryTimeframeDefault)
+    .describe("Candlestick interval"),
+  limit: zod.coerce
+    .number()
+    .default(getKlinesQueryLimitDefault)
+    .describe("Number of candles to return"),
+});
+
+export const GetKlinesResponse = zod.object({
+  symbol: zod.string(),
+  timeframe: zod.string(),
+  klines: zod.array(
+    zod.object({
+      time: zod.number(),
+      open: zod.number(),
+      high: zod.number(),
+      low: zod.number(),
+      close: zod.number(),
+      volume: zod.number(),
+    }),
+  ),
 });

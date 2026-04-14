@@ -47,6 +47,21 @@ export interface OrderBook {
   timestamp: string;
 }
 
+export interface Kline {
+  time: number;
+  open: number;
+  high: number;
+  low: number;
+  close: number;
+  volume: number;
+}
+
+export interface KlinesResponse {
+  symbol: string;
+  timeframe: string;
+  klines: Kline[];
+}
+
 export interface SymbolsResponse {
   symbols: string[];
 }
@@ -93,3 +108,31 @@ export type GetOrderBookParams = {
    */
   depth?: number;
 };
+
+export type GetKlinesParams = {
+  /**
+   * Trading pair symbol
+   */
+  symbol?: string;
+  /**
+   * Candlestick interval
+   */
+  timeframe?: GetKlinesTimeframe;
+  /**
+   * Number of candles to return
+   */
+  limit?: number;
+};
+
+export type GetKlinesTimeframe =
+  (typeof GetKlinesTimeframe)[keyof typeof GetKlinesTimeframe];
+
+export const GetKlinesTimeframe = {
+  "5m": "5m",
+  "15m": "15m",
+  "30m": "30m",
+  "1h": "1h",
+  "4h": "4h",
+  "1d": "1d",
+  "1w": "1w",
+} as const;

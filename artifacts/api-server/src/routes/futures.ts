@@ -2,10 +2,12 @@ import { Router, type IRouter } from "express";
 import {
   GetFuturesAnalysisQueryParams,
   GetOrderBookQueryParams,
+  GetKlinesQueryParams,
 } from "@workspace/api-zod";
 import {
   fetchOrderBook,
   fetchFuturesSymbols,
+  fetchKlines,
   analyzeOrderBook,
 } from "../lib/binance";
 
@@ -45,21 +47,17 @@ router.get("/futures/analysis", async (req, res): Promise<void> => {
     return;
   }
 
-  const { symbol = "BTCUSDT", depth = 100 } = parsed.data;
+  const { symbol = "BTCUSDT", depth = 100, timeframe = "1h" } = parsed.data;
   const clampedDepth = Math.min(Math.max(depth, 5), 1000);
 
   try {
     const orderBook = await fetchOrderBook(symbol, clampedDepth);
-    const analysis = analyzeOrderBook(orderBook);
+    const analysis = analyzeOrderBook(orderBook, timeframe);
     res.json(analysis);
   } catch (err) {
     req.log.error({ err, symbol }, "Failed to analyze futures order book");
     const message = err instanceof Error ? err.message : "Unknown error";
-    if (message.includes("Binance API error")) {
-      res.status(400).json({ error: message });
-      return;
-    }
-    res.status(500).json({ error: "Failed to fetch order book from Binance" });
+    res.status(400).json({ error: message });
   }
 });
 
@@ -98,11 +96,27 @@ router.get("/futures/orderbook", async (req, res): Promise<void> => {
   } catch (err) {
     req.log.error({ err, symbol }, "Failed to fetch order book");
     const message = err instanceof Error ? err.message : "Unknown error";
-    if (message.includes("Binance API error")) {
-      res.status(400).json({ error: message });
-      return;
-    }
-    res.status(500).json({ error: "Failed to fetch order book from Binance" });
+    res.status(400).json({ error: message });
+  }
+});
+
+router.get("/futures/klines", async (req, res): Promise<void> => {
+  const parsed = GetKlinesQueryParams.safeParse(req.query);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.message });
+    return;
+  }
+
+  const { symbol = "BTCUSDT", timeframe = "1h", limit = 200 } = parsed.data;
+  const clampedLimit = Math.min(Math.max(limit, 10), 1000);
+
+  try {
+    const klines = await fetchKlines(symbol, timeframe, clampedLimit);
+    res.json({ symbol: symbol.toUpperCase(), timeframe, klines });
+  } catch (err) {
+    req.log.error({ err, symbol }, "Failed to fetch klines");
+    const message = err instanceof Error ? err.message : "Unknown error";
+    res.status(400).json({ error: message });
   }
 });
 
