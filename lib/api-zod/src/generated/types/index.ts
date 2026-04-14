@@ -10,6 +10,7 @@ export * from "./analysisDetails";
 export * from "./errorResponse";
 export * from "./futuresAnalysis";
 export * from "./getFuturesAnalysisParams";
+export * from "./getFuturesAnalysisTimeframe";
 export * from "./getOrderBookParams";
 export * from "./healthStatus";
 export * from "./orderBook";

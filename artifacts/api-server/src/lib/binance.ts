@@ -1,6 +1,6 @@
 import { logger } from "./logger";
 
-const BINANCE_BASE = "https://api.binance.us";
+const BINANCE_BASE = "https://fapi.binance.com";
 
 export interface RawOrderBookLevel {
   price: number;
@@ -17,6 +17,7 @@ export interface RawOrderBook {
 
 export interface FuturesAnalysisResult {
   symbol: string;
+  timeframe: string;
   currentPrice: number;
   shortEntry: number;
   shortStopLoss: number;
@@ -37,11 +38,18 @@ export interface FuturesAnalysisResult {
   timestamp: string;
 }
 
-export async function fetchOrderBook(
-  symbol: string,
-  limit: number = 100,
-): Promise<RawOrderBook> {
-  const url = `${BINANCE_BASE}/api/v3/depth?symbol=${symbol.toUpperCase()}&limit=${limit}`;
+const TIMEFRAME_BANDS: Record<string, { stopBuffer: number; bucketFactor: number }> = {
+  "5m": { stopBuffer: 0.0035, bucketFactor: 0.0006 },
+  "15m": { stopBuffer: 0.0045, bucketFactor: 0.0008 },
+  "30m": { stopBuffer: 0.0055, bucketFactor: 0.001 },
+  "1h": { stopBuffer: 0.0065, bucketFactor: 0.0012 },
+  "4h": { stopBuffer: 0.008, bucketFactor: 0.0015 },
+  "1d": { stopBuffer: 0.011, bucketFactor: 0.0022 },
+  "1w": { stopBuffer: 0.016, bucketFactor: 0.0032 },
+};
+
+export async function fetchOrderBook(symbol: string, limit: number = 100): Promise<RawOrderBook> {
+  const url = `${BINANCE_BASE}/fapi/v1/depth?symbol=${symbol.toUpperCase()}&limit=${limit}`;
   const response = await fetch(url);
 
   if (!response.ok) {
@@ -71,7 +79,7 @@ export async function fetchOrderBook(
 }
 
 export async function fetchFuturesSymbols(): Promise<string[]> {
-  const url = `${BINANCE_BASE}/api/v3/exchangeInfo`;
+  const url = `${BINANCE_BASE}/fapi/v1/exchangeInfo`;
   const response = await fetch(url);
 
   if (!response.ok) {
@@ -88,27 +96,19 @@ export async function fetchFuturesSymbols(): Promise<string[]> {
     .sort();
 }
 
-function findWall(
-  levels: RawOrderBookLevel[],
-  topN: number = 5,
-): number {
+function findWall(levels: RawOrderBookLevel[]): number {
   if (levels.length === 0) return 0;
   const sorted = [...levels].sort((a, b) => b.total - a.total);
   return sorted[0]?.price ?? 0;
 }
 
-function findClusteredWall(
-  levels: RawOrderBookLevel[],
-  bucketSize: number,
-): number {
+function findClusteredWall(levels: RawOrderBookLevel[], bucketSize: number): number {
   if (levels.length === 0) return 0;
-
   const buckets = new Map<number, number>();
   for (const level of levels) {
     const bucket = Math.round(level.price / bucketSize) * bucketSize;
     buckets.set(bucket, (buckets.get(bucket) ?? 0) + level.total);
   }
-
   let maxTotal = 0;
   let wallPrice = 0;
   for (const [price, total] of buckets) {
@@ -117,19 +117,17 @@ function findClusteredWall(
       wallPrice = price;
     }
   }
-
   return wallPrice;
 }
 
-export function analyzeOrderBook(
-  orderBook: RawOrderBook,
-): FuturesAnalysisResult {
+export function analyzeOrderBook(orderBook: RawOrderBook, timeframe: string = "1h"): FuturesAnalysisResult {
   const { bids, asks, symbol, timestamp } = orderBook;
 
   if (bids.length === 0 || asks.length === 0) {
     throw new Error("Empty order book — cannot analyze");
   }
 
+  const band = TIMEFRAME_BANDS[timeframe] ?? TIMEFRAME_BANDS["1h"];
   const bestBid = bids[0]!.price;
   const bestAsk = asks[0]!.price;
   const currentPrice = (bestBid + bestAsk) / 2;
@@ -140,50 +138,32 @@ export function analyzeOrderBook(
   const askVolume = asks.reduce((sum, l) => sum + l.total, 0);
   const dominantSide = bidVolume > askVolume ? "buy" : "sell";
 
-  const bucketSize = currentPrice * 0.001;
+  const bucketSize = currentPrice * band.bucketFactor;
+  const topBidWall = findClusteredWall(bids, bucketSize) || findWall(bids);
+  const topAskWall = findClusteredWall(asks, bucketSize) || findWall(asks);
 
-  const topBidWall = findClusteredWall(bids, bucketSize);
-  const topAskWall = findClusteredWall(asks, bucketSize);
+  const shortEntry = topAskWall > currentPrice ? topAskWall : bestAsk * (1 + band.bucketFactor * 2);
+  const shortStopLoss = shortEntry * (1 + band.stopBuffer);
 
-  const topBidWallExact = findWall(bids);
-  const topAskWallExact = findWall(asks);
-
-  const finalBidWall = topBidWall || topBidWallExact;
-  const finalAskWall = topAskWall || topAskWallExact;
-
-  const shortEntry = finalAskWall > currentPrice
-    ? finalAskWall
-    : bestAsk * 1.002;
-
-  const shortStopLossBuffer = shortEntry * 0.008;
-  const shortStopLoss = shortEntry + shortStopLossBuffer;
-
-  const longEntry = finalBidWall < currentPrice
-    ? finalBidWall
-    : bestBid * 0.998;
-
-  const longStopLossBuffer = longEntry * 0.008;
-  const longStopLoss = longEntry - longStopLossBuffer;
+  const longEntry = topBidWall < currentPrice ? topBidWall : bestBid * (1 - band.bucketFactor * 2);
+  const longStopLoss = longEntry * (1 - band.stopBuffer);
 
   const shortRiskPercent = ((shortStopLoss - shortEntry) / shortEntry) * 100;
   const longRiskPercent = ((longEntry - longStopLoss) / longEntry) * 100;
 
-  const shortRewardRatio =
-    shortEntry > 0
-      ? (shortEntry - longEntry) / (shortStopLoss - shortEntry)
-      : 0;
-  const longRewardRatio =
-    longEntry > 0
-      ? (shortEntry - longEntry) / (longEntry - longStopLoss)
-      : 0;
+  const shortRewardRatio = shortEntry > longEntry ? (shortEntry - longEntry) / (shortStopLoss - shortEntry) : 0;
+  const longRewardRatio = shortEntry > longEntry ? (shortEntry - longEntry) / (longEntry - longStopLoss) : 0;
+
+  const fix = (n: number) => parseFloat(n.toFixed(8));
 
   return {
     symbol,
+    timeframe,
     currentPrice,
-    shortEntry: parseFloat(shortEntry.toFixed(8)),
-    shortStopLoss: parseFloat(shortStopLoss.toFixed(8)),
-    longEntry: parseFloat(longEntry.toFixed(8)),
-    longStopLoss: parseFloat(longStopLoss.toFixed(8)),
+    shortEntry: fix(shortEntry),
+    shortStopLoss: fix(shortStopLoss),
+    longEntry: fix(longEntry),
+    longStopLoss: fix(longStopLoss),
     analysisDetails: {
       bidVolume: parseFloat(bidVolume.toFixed(2)),
       askVolume: parseFloat(askVolume.toFixed(2)),
@@ -192,8 +172,8 @@ export function analyzeOrderBook(
       longRiskPercent: parseFloat(longRiskPercent.toFixed(4)),
       shortRewardRatio: parseFloat(shortRewardRatio.toFixed(4)),
       longRewardRatio: parseFloat(longRewardRatio.toFixed(4)),
-      topAskWall: parseFloat(finalAskWall.toFixed(8)),
-      topBidWall: parseFloat(finalBidWall.toFixed(8)),
+      topAskWall: fix(topAskWall),
+      topBidWall: fix(topBidWall),
       spreadPercent: parseFloat(spreadPercent.toFixed(6)),
     },
     timestamp,

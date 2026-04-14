@@ -5,6 +5,7 @@
  * API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { GetFuturesAnalysisTimeframe } from "./getFuturesAnalysisTimeframe";
 
 export type GetFuturesAnalysisParams = {
   /**
@@ -15,4 +16,8 @@ export type GetFuturesAnalysisParams = {
    * Order book depth to analyze (number of levels)
    */
   depth?: number;
+  /**
+   * Selected chart timeframe
+   */
+  timeframe?: GetFuturesAnalysisTimeframe;
 };

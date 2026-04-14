@@ -8,19 +8,13 @@
 import type { AnalysisDetails } from "./analysisDetails";
 
 export interface FuturesAnalysis {
-  /** Trading pair symbol */
   symbol: string;
-  /** Current mid price */
+  timeframe: string;
   currentPrice: number;
-  /** Recommended short entry price (resistance level from order book) */
   shortEntry: number;
-  /** Safe stop-loss above the short entry */
   shortStopLoss: number;
-  /** Recommended long entry price (support level from order book) */
   longEntry: number;
-  /** Safe stop-loss below the long entry */
   longStopLoss: number;
   analysisDetails: AnalysisDetails;
-  /** ISO timestamp of the analysis */
   timestamp: string;
 }

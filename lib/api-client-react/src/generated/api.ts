@@ -109,8 +109,7 @@ export function useHealthCheck<
 }
 
 /**
- * Fetches the Binance futures order book for a given symbol and returns four price points: short entry, short stop-loss, long entry, and long stop-loss.
-
+ * Fetches Binance order book data for a given symbol and timeframe and returns four price points.
  * @summary Get futures trading price points
  */
 export const getGetFuturesAnalysisUrl = (params?: GetFuturesAnalysisParams) => {
@@ -208,7 +207,7 @@ export function useGetFuturesAnalysis<
 }
 
 /**
- * Returns list of popular USDT-margined futures symbols from Binance
+ * Returns list of active USDT-margined futures symbols from Binance
  * @summary Get available futures trading symbols
  */
 export const getGetFuturesSymbolsUrl = () => {

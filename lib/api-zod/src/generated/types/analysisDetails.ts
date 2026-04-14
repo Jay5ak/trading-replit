@@ -7,24 +7,14 @@
  */
 
 export interface AnalysisDetails {
-  /** Total bid volume in the order book */
   bidVolume: number;
-  /** Total ask volume in the order book */
   askVolume: number;
-  /** Which side has more volume (buy or sell) */
   dominantSide: string;
-  /** Percentage distance between short entry and stop-loss */
   shortRiskPercent: number;
-  /** Percentage distance between long entry and stop-loss */
   longRiskPercent: number;
-  /** Risk/reward ratio for the short trade */
   shortRewardRatio: number;
-  /** Risk/reward ratio for the long trade */
   longRewardRatio: number;
-  /** Largest ask wall price level */
   topAskWall: number;
-  /** Largest bid wall price level */
   topBidWall: number;
-  /** Bid-ask spread as a percentage */
   spreadPercent: number;
 }

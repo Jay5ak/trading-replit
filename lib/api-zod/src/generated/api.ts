@@ -16,12 +16,12 @@ export const HealthCheckResponse = zod.object({
 });
 
 /**
- * Fetches the Binance futures order book for a given symbol and returns four price points: short entry, short stop-loss, long entry, and long stop-loss.
-
+ * Fetches Binance order book data for a given symbol and timeframe and returns four price points.
  * @summary Get futures trading price points
  */
 export const getFuturesAnalysisQuerySymbolDefault = `BTCUSDT`;
 export const getFuturesAnalysisQueryDepthDefault = 100;
+export const getFuturesAnalysisQueryTimeframeDefault = `1h`;
 
 export const GetFuturesAnalysisQueryParams = zod.object({
   symbol: zod.coerce
@@ -32,48 +32,37 @@ export const GetFuturesAnalysisQueryParams = zod.object({
     .number()
     .default(getFuturesAnalysisQueryDepthDefault)
     .describe("Order book depth to analyze (number of levels)"),
+  timeframe: zod
+    .enum(["5m", "15m", "30m", "1h", "4h", "1d", "1w"])
+    .default(getFuturesAnalysisQueryTimeframeDefault)
+    .describe("Selected chart timeframe"),
 });
 
 export const GetFuturesAnalysisResponse = zod.object({
-  symbol: zod.string().describe("Trading pair symbol"),
-  currentPrice: zod.number().describe("Current mid price"),
-  shortEntry: zod
-    .number()
-    .describe(
-      "Recommended short entry price (resistance level from order book)",
-    ),
-  shortStopLoss: zod.number().describe("Safe stop-loss above the short entry"),
-  longEntry: zod
-    .number()
-    .describe("Recommended long entry price (support level from order book)"),
-  longStopLoss: zod.number().describe("Safe stop-loss below the long entry"),
+  symbol: zod.string(),
+  timeframe: zod.string(),
+  currentPrice: zod.number(),
+  shortEntry: zod.number(),
+  shortStopLoss: zod.number(),
+  longEntry: zod.number(),
+  longStopLoss: zod.number(),
   analysisDetails: zod.object({
-    bidVolume: zod.number().describe("Total bid volume in the order book"),
-    askVolume: zod.number().describe("Total ask volume in the order book"),
-    dominantSide: zod
-      .string()
-      .describe("Which side has more volume (buy or sell)"),
-    shortRiskPercent: zod
-      .number()
-      .describe("Percentage distance between short entry and stop-loss"),
-    longRiskPercent: zod
-      .number()
-      .describe("Percentage distance between long entry and stop-loss"),
-    shortRewardRatio: zod
-      .number()
-      .describe("Risk\/reward ratio for the short trade"),
-    longRewardRatio: zod
-      .number()
-      .describe("Risk\/reward ratio for the long trade"),
-    topAskWall: zod.number().describe("Largest ask wall price level"),
-    topBidWall: zod.number().describe("Largest bid wall price level"),
-    spreadPercent: zod.number().describe("Bid-ask spread as a percentage"),
+    bidVolume: zod.number(),
+    askVolume: zod.number(),
+    dominantSide: zod.string(),
+    shortRiskPercent: zod.number(),
+    longRiskPercent: zod.number(),
+    shortRewardRatio: zod.number(),
+    longRewardRatio: zod.number(),
+    topAskWall: zod.number(),
+    topBidWall: zod.number(),
+    spreadPercent: zod.number(),
   }),
-  timestamp: zod.string().describe("ISO timestamp of the analysis"),
+  timestamp: zod.string(),
 });
 
 /**
- * Returns list of popular USDT-margined futures symbols from Binance
+ * Returns list of active USDT-margined futures symbols from Binance
  * @summary Get available futures trading symbols
  */
 export const GetFuturesSymbolsResponse = zod.object({

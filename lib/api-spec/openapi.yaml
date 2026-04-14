@@ -32,9 +32,7 @@ paths:
       operationId: getFuturesAnalysis
       tags: [futures]
       summary: Get futures trading price points
-      description: >
-        Fetches the Binance futures order book for a given symbol and returns
-        four price points: short entry, short stop-loss, long entry, and long stop-loss.
+      description: Fetches Binance order book data for a given symbol and timeframe and returns four price points.
       parameters:
         - name: symbol
           in: query
@@ -50,6 +48,14 @@ paths:
           schema:
             type: integer
             default: 100
+        - name: timeframe
+          in: query
+          required: false
+          description: Selected chart timeframe
+          schema:
+            type: string
+            default: 1h
+            enum: [5m, 15m, 30m, 1h, 4h, 1d, 1w]
       responses:
         "200":
           description: Futures analysis result
@@ -75,7 +81,7 @@ paths:
       operationId: getFuturesSymbols
       tags: [futures]
       summary: Get available futures trading symbols
-      description: Returns list of popular USDT-margined futures symbols from Binance
+      description: Returns list of active USDT-margined futures symbols from Binance
       responses:
         "200":
           description: List of available symbols
@@ -133,6 +139,7 @@ components:
       type: object
       required:
         - symbol
+        - timeframe
         - currentPrice
         - shortEntry
         - shortStopLoss
@@ -143,27 +150,22 @@ components:
       properties:
         symbol:
           type: string
-          description: Trading pair symbol
+        timeframe:
+          type: string
         currentPrice:
           type: number
-          description: Current mid price
         shortEntry:
           type: number
-          description: Recommended short entry price (resistance level from order book)
         shortStopLoss:
           type: number
-          description: Safe stop-loss above the short entry
         longEntry:
           type: number
-          description: Recommended long entry price (support level from order book)
         longStopLoss:
           type: number
-          description: Safe stop-loss below the long entry
         analysisDetails:
           $ref: "#/components/schemas/AnalysisDetails"
         timestamp:
           type: string
-          description: ISO timestamp of the analysis
 
     AnalysisDetails:
       type: object
@@ -181,34 +183,24 @@ components:
       properties:
         bidVolume:
           type: number
-          description: Total bid volume in the order book
         askVolume:
           type: number
-          description: Total ask volume in the order book
         dominantSide:
           type: string
-          description: Which side has more volume (buy or sell)
         shortRiskPercent:
           type: number
-          description: Percentage distance between short entry and stop-loss
         longRiskPercent:
           type: number
-          description: Percentage distance between long entry and stop-loss
         shortRewardRatio:
           type: number
-          description: Risk/reward ratio for the short trade
         longRewardRatio:
           type: number
-          description: Risk/reward ratio for the long trade
         topAskWall:
           type: number
-          description: Largest ask wall price level
         topBidWall:
           type: number
-          description: Largest bid wall price level
         spreadPercent:
           type: number
-          description: Bid-ask spread as a percentage
 
     OrderBookLevel:
       type: object

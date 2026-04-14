@@ -10,43 +10,27 @@ export interface HealthStatus {
 }
 
 export interface AnalysisDetails {
-  /** Total bid volume in the order book */
   bidVolume: number;
-  /** Total ask volume in the order book */
   askVolume: number;
-  /** Which side has more volume (buy or sell) */
   dominantSide: string;
-  /** Percentage distance between short entry and stop-loss */
   shortRiskPercent: number;
-  /** Percentage distance between long entry and stop-loss */
   longRiskPercent: number;
-  /** Risk/reward ratio for the short trade */
   shortRewardRatio: number;
-  /** Risk/reward ratio for the long trade */
   longRewardRatio: number;
-  /** Largest ask wall price level */
   topAskWall: number;
-  /** Largest bid wall price level */
   topBidWall: number;
-  /** Bid-ask spread as a percentage */
   spreadPercent: number;
 }
 
 export interface FuturesAnalysis {
-  /** Trading pair symbol */
   symbol: string;
-  /** Current mid price */
+  timeframe: string;
   currentPrice: number;
-  /** Recommended short entry price (resistance level from order book) */
   shortEntry: number;
-  /** Safe stop-loss above the short entry */
   shortStopLoss: number;
-  /** Recommended long entry price (support level from order book) */
   longEntry: number;
-  /** Safe stop-loss below the long entry */
   longStopLoss: number;
   analysisDetails: AnalysisDetails;
-  /** ISO timestamp of the analysis */
   timestamp: string;
 }
 
@@ -80,7 +64,24 @@ export type GetFuturesAnalysisParams = {
    * Order book depth to analyze (number of levels)
    */
   depth?: number;
+  /**
+   * Selected chart timeframe
+   */
+  timeframe?: GetFuturesAnalysisTimeframe;
 };
+
+export type GetFuturesAnalysisTimeframe =
+  (typeof GetFuturesAnalysisTimeframe)[keyof typeof GetFuturesAnalysisTimeframe];
+
+export const GetFuturesAnalysisTimeframe = {
+  "5m": "5m",
+  "15m": "15m",
+  "30m": "30m",
+  "1h": "1h",
+  "4h": "4h",
+  "1d": "1d",
+  "1w": "1w",
+} as const;
 
 export type GetOrderBookParams = {
   /**
