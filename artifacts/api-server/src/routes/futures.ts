@@ -9,31 +9,17 @@ import {
   fetchFuturesSymbols,
   fetchKlines,
   analyzeOrderBook,
-} from "../lib/binance";
+} from "../lib/okx";
 
 const router: IRouter = Router();
 
 const POPULAR_SYMBOLS = [
-  "BTCUSDT",
-  "ETHUSDT",
-  "BNBUSDT",
-  "SOLUSDT",
-  "XRPUSDT",
-  "ADAUSDT",
-  "DOGEUSDT",
-  "DOTUSDT",
-  "LINKUSDT",
-  "LTCUSDT",
-  "AVAXUSDT",
-  "MATICUSDT",
-  "UNIUSDT",
-  "AAVEUSDT",
-  "ATOMUSDT",
-  "NEARUSDT",
-  "APTUSDT",
-  "ARBUSDT",
-  "OPUSDT",
-  "SUIUSDT",
+  "BTCUSDT", "ETHUSDT", "BNBUSDT", "SOLUSDT", "XRPUSDT",
+  "ADAUSDT", "DOGEUSDT", "DOTUSDT", "LINKUSDT", "LTCUSDT",
+  "AVAXUSDT", "MATICUSDT", "UNIUSDT", "AAVEUSDT", "ATOMUSDT",
+  "NEARUSDT", "APTUSDT", "ARBUSDT", "OPUSDT", "SUIUSDT",
+  "WLDUSDT", "INJUSDT", "SEIUSDT", "TIAUSDT", "RUNEUSDT",
+  "STXUSDT", "ORDIUSDT", "FETUSDT", "AGIXUSDT", "RENDERUSDT",
 ];
 
 let cachedSymbols: string[] | null = null;
@@ -48,7 +34,7 @@ router.get("/futures/analysis", async (req, res): Promise<void> => {
   }
 
   const { symbol = "BTCUSDT", depth = 100, timeframe = "1h" } = parsed.data;
-  const clampedDepth = Math.min(Math.max(depth, 5), 1000);
+  const clampedDepth = Math.min(Math.max(depth, 5), 400);
 
   try {
     const orderBook = await fetchOrderBook(symbol, clampedDepth);
@@ -88,7 +74,7 @@ router.get("/futures/orderbook", async (req, res): Promise<void> => {
   }
 
   const { symbol = "BTCUSDT", depth = 50 } = parsed.data;
-  const clampedDepth = Math.min(Math.max(depth, 5), 500);
+  const clampedDepth = Math.min(Math.max(depth, 5), 400);
 
   try {
     const orderBook = await fetchOrderBook(symbol, clampedDepth);
@@ -108,7 +94,7 @@ router.get("/futures/klines", async (req, res): Promise<void> => {
   }
 
   const { symbol = "BTCUSDT", timeframe = "1h", limit = 200 } = parsed.data;
-  const clampedLimit = Math.min(Math.max(limit, 10), 1000);
+  const clampedLimit = Math.min(Math.max(limit, 10), 300);
 
   try {
     const klines = await fetchKlines(symbol, timeframe, clampedLimit);

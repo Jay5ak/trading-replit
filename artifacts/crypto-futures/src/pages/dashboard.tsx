@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
-import { RefreshCw, Activity, AlertCircle, ChartCandlestick } from "lucide-react";
+import { RefreshCw, Activity, AlertCircle, ChartCandlestick, Search } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useGetFuturesAnalysis,
@@ -17,9 +18,88 @@ import { PricePointCard } from "@/components/dashboard/price-point-card";
 import { TradingChart } from "@/components/dashboard/trading-chart";
 import { AnalysisDetails } from "@/components/dashboard/analysis-details";
 
-const TIMEFRAMES = ["5m", "15m", "30m", "1h", "4h", "1d", "1w"] as const;
+const TIMEFRAMES = [
+  { value: "5m",  label: "5 min" },
+  { value: "15m", label: "15 min" },
+  { value: "30m", label: "30 min" },
+  { value: "1h",  label: "1 hour" },
+  { value: "4h",  label: "4 hours" },
+  { value: "1d",  label: "1 day" },
+  { value: "1w",  label: "1 week" },
+] as const;
 
-type Timeframe = (typeof TIMEFRAMES)[number];
+type Timeframe = (typeof TIMEFRAMES)[number]["value"];
+
+function SymbolSelector({
+  symbols,
+  value,
+  onChange,
+}: {
+  symbols: string[];
+  value: string;
+  onChange: (s: string) => void;
+}) {
+  const [search, setSearch] = useState("");
+  const [open, setOpen] = useState(false);
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toUpperCase();
+    return q ? symbols.filter((s) => s.includes(q)) : symbols;
+  }, [symbols, search]);
+
+  return (
+    <div className="relative">
+      <button
+        onClick={() => setOpen((o) => !o)}
+        className="flex items-center justify-between gap-2 w-[180px] h-9 px-3 py-2 rounded-md border border-border bg-card text-sm font-mono font-bold hover:bg-muted transition-colors"
+      >
+        <span className="truncate">{value}</span>
+        <svg className="w-4 h-4 opacity-50 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+        </svg>
+      </button>
+
+      {open && (
+        <>
+          <div className="fixed inset-0 z-40" onClick={() => setOpen(false)} />
+          <div className="absolute right-0 top-10 z-50 w-[220px] rounded-md border border-border bg-card shadow-xl flex flex-col overflow-hidden">
+            <div className="p-2 border-b border-border">
+              <div className="relative">
+                <Search className="absolute left-2 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground" />
+                <Input
+                  autoFocus
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Search symbol..."
+                  className="pl-7 h-7 text-xs font-mono bg-background border-border"
+                />
+              </div>
+            </div>
+            <div className="overflow-y-auto max-h-[280px]">
+              {filtered.length === 0 ? (
+                <div className="px-3 py-4 text-xs text-muted-foreground text-center">No results</div>
+              ) : (
+                filtered.map((s) => (
+                  <button
+                    key={s}
+                    className={`w-full text-left px-3 py-2 text-xs font-mono hover:bg-muted transition-colors ${s === value ? "bg-primary/10 text-primary" : ""}`}
+                    onClick={() => {
+                      onChange(s);
+                      setOpen(false);
+                      setSearch("");
+                    }}
+                  >
+                    {s}
+                  </button>
+                ))
+              )}
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
 
 export default function Dashboard() {
   const [symbol, setSymbol] = useState("BTCUSDT");
@@ -96,39 +176,28 @@ export default function Dashboard() {
           </div>
           <div>
             <h1 className="text-lg font-bold tracking-tight text-foreground">Futures Terminal</h1>
-            <p className="text-xs text-muted-foreground uppercase tracking-widest">Order Book Analysis</p>
+            <p className="text-xs text-muted-foreground uppercase tracking-widest">OKX Order Book Analysis</p>
           </div>
         </div>
 
         <div className="flex items-center gap-3 flex-wrap justify-end">
           <div className="flex items-center gap-2">
             <ChartCandlestick className="w-4 h-4 text-muted-foreground" />
-            <Select value={timeframe} onValueChange={(value) => setTimeframe(value as Timeframe)}>
-              <SelectTrigger className="w-[120px] bg-card border-border font-mono font-bold h-9">
+            <Select value={timeframe} onValueChange={(v) => setTimeframe(v as Timeframe)}>
+              <SelectTrigger className="w-[130px] bg-card border-border font-mono font-bold h-9">
                 <SelectValue placeholder="Timeframe" />
               </SelectTrigger>
               <SelectContent>
-                {TIMEFRAMES.map((frame) => (
-                  <SelectItem key={frame} value={frame} className="font-mono">
-                    {frame}
+                {TIMEFRAMES.map((tf) => (
+                  <SelectItem key={tf.value} value={tf.value} className="font-mono">
+                    {tf.label}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
           </div>
 
-          <Select value={symbol} onValueChange={setSymbol}>
-            <SelectTrigger className="w-[180px] bg-card border-border font-mono font-bold h-9">
-              <SelectValue placeholder="Select Symbol" />
-            </SelectTrigger>
-            <SelectContent>
-              {symbols.map((s) => (
-                <SelectItem key={s} value={s} className="font-mono">
-                  {s}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <SymbolSelector symbols={symbols} value={symbol} onChange={setSymbol} />
 
           <div className="h-6 w-px bg-border hidden sm:block" />
 
@@ -156,17 +225,17 @@ export default function Dashboard() {
             <h2 className="text-3xl font-mono font-bold tracking-tight">{symbol}</h2>
             <span className="text-xl font-mono text-muted-foreground">
               {analysis
-                ? `$${analysis.currentPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 4 })}`
+                ? `$${analysis.currentPrice.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 6 })}`
                 : "---"}
             </span>
             <span className="text-sm font-mono px-2 py-0.5 rounded bg-primary/10 text-primary border border-primary/20">
-              {timeframe}
+              {TIMEFRAMES.find((t) => t.value === timeframe)?.label ?? timeframe}
             </span>
           </div>
           {analysis && (
             <div className="text-xs font-mono text-muted-foreground flex items-center gap-2">
               <div className="w-2 h-2 rounded-full bg-chart-1 animate-pulse" />
-              LIVE • {new Date(analysis.timestamp).toLocaleTimeString()}
+              OKX LIVE • {new Date(analysis.timestamp).toLocaleTimeString()}
             </div>
           )}
         </div>
@@ -175,7 +244,7 @@ export default function Dashboard() {
           <div className="flex-1 flex items-center justify-center min-h-[400px]">
             <div className="flex flex-col items-center gap-4">
               <RefreshCw className="w-8 h-8 text-muted-foreground animate-spin" />
-              <p className="text-sm font-mono text-muted-foreground">Loading order book & candles...</p>
+              <p className="text-sm font-mono text-muted-foreground">Loading OKX order book & candles...</p>
             </div>
           </div>
         ) : errorMessage ? (
@@ -228,9 +297,9 @@ export default function Dashboard() {
               <Card className="lg:col-span-2 bg-card/50 border-border/50 overflow-hidden flex flex-col">
                 <div className="p-4 border-b border-border/50 flex items-center justify-between">
                   <h3 className="text-sm font-bold tracking-widest text-muted-foreground uppercase">
-                    {symbol} · {timeframe} · Candlestick Chart
+                    {symbol} · {TIMEFRAMES.find((t) => t.value === timeframe)?.label} · Candlestick
                   </h3>
-                  <span className="text-xs font-mono text-muted-foreground">200 candles</span>
+                  <span className="text-xs font-mono text-muted-foreground">OKX · 200 candles</span>
                 </div>
                 <div className="flex-1 min-h-[450px] p-2">
                   {klinesData && klinesData.klines.length > 0 ? (
@@ -244,7 +313,7 @@ export default function Dashboard() {
                     />
                   ) : (
                     <div className="w-full h-full flex items-center justify-center min-h-[400px]">
-                      <p className="text-sm font-mono text-muted-foreground">Loading chart data...</p>
+                      <RefreshCw className="w-6 h-6 text-muted-foreground animate-spin" />
                     </div>
                   )}
                 </div>
