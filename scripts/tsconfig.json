@@ -7,3 +7,13 @@
   },
   "include": ["src"]
 }
+{
+  "compilerOptions": {
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "strict": true,
+    "moduleResolution": "node",
+    "module": "ESNext",
+    "target": "ES2020"
+  }
+}
