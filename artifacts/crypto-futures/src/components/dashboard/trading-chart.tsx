@@ -122,7 +122,7 @@ export function TradingChart({
       priceLines: [
         {
           price: shortStopLoss,
-          color: "hsl(32,95%,55%)",
+          color: "#ef4444",
           lineWidth: 1,
           lineStyle: LineStyle.Dashed,
           axisLabelVisible: true,
@@ -130,7 +130,7 @@ export function TradingChart({
         },
         {
           price: shortEntry,
-          color: "hsl(0,72%,55%)",
+          color: "#ef4444",
           lineWidth: 2,
           lineStyle: LineStyle.Solid,
           axisLabelVisible: true,
@@ -146,7 +146,7 @@ export function TradingChart({
         },
         {
           price: longEntry,
-          color: "hsl(142,76%,42%)",
+          color: "#22c55e",
           lineWidth: 2,
           lineStyle: LineStyle.Solid,
           axisLabelVisible: true,
@@ -154,7 +154,7 @@ export function TradingChart({
         },
         {
           price: longStopLoss,
-          color: "hsl(0,55%,35%)",
+          color: "#22c55e",
           lineWidth: 1,
           lineStyle: LineStyle.Dashed,
           axisLabelVisible: true,
@@ -168,11 +168,11 @@ export function TradingChart({
     <div className="relative w-full h-full min-h-[430px]">
       <div ref={containerRef} className="w-full h-full" />
       <div className="absolute top-3 right-3 flex flex-col gap-1 pointer-events-none">
-        <LegendRow color="hsl(32,95%,55%)" label="Short Stop-Loss" dashed />
-        <LegendRow color="hsl(0,72%,55%)" label="Short Entry" />
+        <LegendRow color="#ef4444" label="Short Stop-Loss" dashed />
+        <LegendRow color="#ef4444" label="Short Entry" />
         <LegendRow color="rgba(255,255,255,0.55)" label="Current Price" dashed />
-        <LegendRow color="hsl(142,76%,42%)" label="Long Entry" />
-        <LegendRow color="hsl(0,55%,35%)" label="Long Stop-Loss" dashed />
+        <LegendRow color="#22c55e" label="Long Entry" />
+        <LegendRow color="#22c55e" label="Long Stop-Loss" dashed />
       </div>
     </div>
   );
