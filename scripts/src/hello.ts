@@ -1,1 +1,3 @@
-console.log("Hello from @workspace/scripts");
+import pinoHttp from "pino-http";
+
+const logger = pinoHttp();
